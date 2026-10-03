@@ -269,6 +269,16 @@ body.force-light{
     <div class="met"><div class="met-lbl">Realized R:R</div><div class="met-val" id="hd-rr"><span class="mu">—</span></div><div class="met-sub" id="hd-rr-sub">Goal ≥1.0:1</div></div>
   </div>
 
+  <!-- 💼 ACCOUNT (⚖️ Jeremy Sat 2026-10-03: account value + growth "move to tracker" —
+       tracker = THE MONEY; the Desk carries none now). Rendered from the generator-owned
+       /cashData.account block (mini evening pass · scanner/cash_snapshot.py — TradeStation's
+       Equity at the close, the season-start value, deposits out). Hidden until the node exists. -->
+  <div class="mg g3" id="acct-rail" style="display:none;margin-bottom:16px">
+    <div class="met"><div class="met-lbl">💼 Account value</div><div class="met-val" id="ac-val"><span class="mu">—</span></div><div class="met-sub" id="ac-asof">TradeStation close</div></div>
+    <div class="met"><div class="met-lbl">📈 Growth</div><div class="met-val" id="ac-growth">—</div><div class="met-sub" id="ac-since">since the season start · deposits out</div></div>
+    <div class="met"><div class="met-lbl">🏁 Closed P&amp;L vs the floor</div><div class="met-val" id="ac-closed">—</div><div class="met-sub" id="ac-floor">18% a year</div></div>
+  </div>
+
   <!-- 💵 DEPOSITS (2026-09-18): the human-owned ledger — one tap after you fund
        the account; the machine mirrors it into flows each morning (True P&L,
        the Score). TradeStation's API has no deposits endpoint. -->
@@ -1223,7 +1233,30 @@ var lastSyncHash = null;
 
 /* 💵 cash rail card — data written by scanner/cash_snapshot.py on the mini
    evening pass; this page only renders (the Screen-never-computes law). */
+function renderAcct(a){
+  var rail = document.getElementById('acct-rail');
+  if(!rail) return;
+  if(!a || typeof a.value !== 'number'){ rail.style.display='none'; return; }
+  rail.style.display='';
+  var f = function(v){ return '$' + Math.abs(Math.round(v||0)).toLocaleString(); };
+  var sf = function(v){ return (v>0?'+':(v<0?'−':'')) + f(v); };
+  var col = function(el,v){ el.style.color = v>=0 ? 'var(--green,#4caf50)' : 'var(--red,#ef5350)'; };
+  document.getElementById('ac-val').textContent = f(a.value);
+  document.getElementById('ac-asof').textContent = 'TradeStation · ' + (a.value_asof||a.value_date||'');
+  var g = document.getElementById('ac-growth');
+  g.textContent = a.growth==null ? '—' : sf(a.growth) + (a.growth_pct!=null ? ' (' + (a.growth_pct>=0?'+':'') + a.growth_pct + '%)' : '');
+  if(a.growth!=null) col(g, a.growth);
+  document.getElementById('ac-since').textContent = 'since ' + (a.start_date||'').slice(5) + (a.label ? ' · ' + a.label : '') + ' · deposits out';
+  var cl = document.getElementById('ac-closed');
+  cl.textContent = a.closed==null ? '—' : sf(a.closed) + (a.n_closes ? ' (' + a.n_closes + ' closes)' : '');
+  if(a.closed!=null) col(cl, a.closed);
+  document.getElementById('ac-floor').textContent = a.closed_ann_pct==null ? (a.why||'collecting') :
+    ((a.closed_ann_pct>=0?'+':'') + a.closed_ann_pct + '% a year vs the ' + (a.floor_pct||18) + '% floor ' + (a.pass?'✅':'❌') +
+     (a.needed_per_wk!=null && a.needed>0 ? ' · ≈ ' + f(a.needed_per_wk) + '/wk to reach it by ' + (a.year_end||'').slice(5) : ''));
+}
+
 function renderCashRail(c){
+  try{ renderAcct(c && c.account); }catch(e){}
   var rail = document.getElementById('cash-rail');
   if(!rail) return;
   if(!c || typeof c.cash !== 'number'){ rail.style.display='none'; return; }
