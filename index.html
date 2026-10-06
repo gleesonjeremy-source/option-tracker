@@ -256,11 +256,15 @@ body.force-light{
   </div>
 
   <!-- DASHBOARD -->
-  <div class="mg g3" style="margin-bottom:8px">
-    <div class="met"><div class="met-lbl">Total Closed P&L</div><div class="met-val" id="hd-total"><span class="mu">—</span></div><div class="met-sub">All settled trades</div></div>
-    <div class="met"><div class="met-lbl">This week</div><div class="met-val" id="hd-week"><span class="mu">—</span></div><div class="met-sub">Closed P&L</div></div>
-    <div class="met"><div class="met-lbl">This month</div><div class="met-val" id="hd-month"><span class="mu">—</span></div><div class="met-sub">Closed P&L</div></div>
+  <div class="mg g4" style="margin-bottom:8px">
+    <div class="met"><div class="met-lbl">Closed P&L · all time</div><div class="met-val" id="hd-total"><span class="mu">—</span></div><div class="met-sub">realized cash — every settled $</div></div>
+    <div class="met"><div class="met-lbl">Closed P&L · this week</div><div class="met-val" id="hd-week"><span class="mu">—</span></div><div class="met-sub">realized cash since Sunday</div></div>
+    <div class="met"><div class="met-lbl" id="hd-month-lbl">Closed P&L · this month</div><div class="met-val" id="hd-month"><span class="mu">—</span></div><div class="met-sub">realized cash</div></div>
+    <div class="met"><div class="met-lbl">💼 Break-even pace · 4 wks</div><div class="met-val" id="hd-pace"><span class="mu">—</span></div><div class="met-sub" id="hd-pace-sub">vs $130/wk</div></div>
   </div>
+  <!-- 📒 ONE TRACKER TRUTH (⚖️ Jeremy Tue 10-06): Closed P&L = realized cash on every
+       screen; this line proves Home = Scorecard = History or names what's off -->
+  <div id="hd-truth" class="met-sub" style="margin:-2px 2px 12px;font-size:12px"></div>
   <div class="mg g3" style="margin-bottom:16px">
     <div class="met"><div class="met-lbl">Win rate</div><div class="met-val" id="hd-wr">—</div><div class="met-sub">Every settled outcome — campaigns + calls</div></div>
     <div class="met"><div class="met-lbl">CC premiums banked</div><div class="met-val" id="hd-prem"><span class="mu">—</span></div><div class="met-sub">Settled CC calls only, net after buybacks</div></div>
@@ -323,14 +327,14 @@ body.force-light{
 
   <!-- Monthly / Yearly summary -->
   <div class="mg g2" style="margin-bottom:16px">
-    <div class="met"><div class="met-lbl" id="sc-month-lbl">This month</div><div class="met-val" id="sc-month">—</div><div class="met-sub">Closed P&L</div></div>
-    <div class="met"><div class="met-lbl" id="sc-year-lbl">This year</div><div class="met-val" id="sc-year">—</div><div class="met-sub">Closed P&L</div></div>
+    <div class="met"><div class="met-lbl" id="sc-month-lbl">This month</div><div class="met-val" id="sc-month">—</div><div class="met-sub">Closed P&L · realized cash</div></div>
+    <div class="met"><div class="met-lbl" id="sc-year-lbl">This year</div><div class="met-val" id="sc-year">—</div><div class="met-sub">Closed P&L · realized cash (incl. banked in open)</div></div>
   </div>
   <!-- All settled cash, decomposed: closed campaigns + banked in open campaigns -->
   <div class="mg g3" style="margin-bottom:16px">
-    <div class="met"><div class="met-lbl">Closed campaigns</div><div class="met-val" id="sc-closed-total">—</div><div class="met-sub">Finished stories — the record</div></div>
+    <div class="met"><div class="met-lbl">Trade record $</div><div class="met-val" id="sc-closed-total">—</div><div class="met-sub">finished campaigns, all time</div></div>
     <div class="met"><div class="met-lbl">🛡️ Banked in open</div><div class="met-val" id="sc-open-collected">—</div><div class="met-sub">Settled cash, campaigns still on</div></div>
-    <div class="met"><div class="met-lbl">All settled cash</div><div class="met-val" id="sc-grand-total">—</div><div class="met-sub">= dashboard total</div></div>
+    <div class="met"><div class="met-lbl">Closed P&L · all time</div><div class="met-val" id="sc-grand-total">—</div><div class="met-sub" id="sc-truth-sub">= Home</div></div>
   </div>
 
   <!-- Top performers -->
@@ -2017,6 +2021,34 @@ function calcAllSettledEvents(){
 }
 
 /* ============================================================
+   📒 ONE TRACKER TRUTH (⚖️ Jeremy Tue 10-06 Elite Review): "Closed P&L" means
+   REALIZED CASH everywhere (calcAllSettledEvents — every settled $, incl. premiums
+   banked on positions still open), every tile names its window, and finished-campaign
+   W/L is the separate TRADE RECORD (getPosStats). The check: realized cash all time =
+   trade record (finished campaigns) + banked in open — or it names what's off (a
+   History row deleted from one engine only, or a finished campaign whose short legs
+   count twice). The machine's copy (scanner core/tracker_book.settled_events) is
+   proven against THIS engine on every deploy (preflight _seam_tracker_parity).
+   ============================================================ */
+var BREAKEVEN_PER_WK=130;   // goals rung 1 (⚖️ 08-30): $130/wk closed = break-even
+function oneTruth(){
+  var evs=calcAllSettledEvents();
+  var E=0,B=0,T=0,bad=[],open={},byPos={};
+  evs.forEach(function(e){E+=(e.pnl||0);byPos[e.posId]=(byPos[e.posId]||0)+(e.pnl||0);});
+  positions.forEach(function(p){
+    var isCl=p.type==='cc'?ccStats(p).isClosed:chainStats(p).isClosed;
+    if(!isCl){open[p.id]=true;B+=(byPos[p.id]||0);return;}
+    var c=getPosStats(p).closedNet||0;T+=c;
+    if(Math.abs(c-(byPos[p.id]||0))>0.005)bad.push(p.ticker+' '+fmt((byPos[p.id]||0)-c));
+  });
+  var gap=E-(T+B), ok=Math.abs(gap)<0.01;
+  return {E:E,T:T,B:B,gap:gap,ok:ok,bad:bad,
+    sub:ok?'= Home ✅':'⚠️ off '+fmt(gap)+' vs Home',
+    line:ok?('📒 One truth ✅ Home = Scorecard = History · realized cash all time '+fmt(E)+' = trade record '+fmt(T)+' + banked in open '+fmt(B))
+           :('📒 ⚠️ the books disagree by '+fmt(gap)+' — '+(bad.slice(0,4).join(' · ')||'unknown')+' (a History row deleted from one count, or a finished campaign\'s short legs counted twice)')};
+}
+
+/* ============================================================
    VIEWS
    ============================================================ */
 function showV(name){
@@ -2072,6 +2104,13 @@ function renderHome(){
   G('hd-total').innerHTML=hasAnySettled?fp(totalClosedPnL):'<span class="mu">—</span>';
   G('hd-week').innerHTML=weekPnL!==0?fp(weekPnL):'<span class="mu">—</span>';
   G('hd-month').innerHTML=monthPnL!==0?fp(monthPnL):'<span class="mu">—</span>';
+  var hmL=G('hd-month-lbl');if(hmL)hmL.textContent='Closed P&L · '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][now.getMonth()];
+  // 💼 goals rung 1 — the trailing 4 weeks of realized cash, per week, vs $130 (moved off the Desk 10-06)
+  var since28=new Date(now);since28.setDate(now.getDate()-28);var s28=since28.toISOString().slice(0,10);
+  var pace=allEvents.filter(function(e){return e.date&&e.date>s28;}).reduce(function(a,e){return a+(e.pnl||0);},0)/4;
+  var hp=G('hd-pace');if(hp)hp.innerHTML=fp(pace)+'<span class="mu" style="font-size:12px">/wk</span>';
+  var hps=G('hd-pace-sub');if(hps)hps.textContent='vs $'+BREAKEVEN_PER_WK+'/wk break-even '+(pace>=BREAKEVEN_PER_WK?'✅':'❌');
+  try{var ot=oneTruth();var ht=G('hd-truth');if(ht){ht.textContent=ot.line;ht.style.color=ot.ok?'':'var(--red,#ef5350)';}}catch(e){}
   G('hd-wr').textContent=tot>0?Math.round(wins/tot*100)+'% ('+wins+'W/'+losses+'L)':'—';
   G('hd-prem').innerHTML=totalClosedPrem!==0?fp(totalClosedPrem):'<span class="mu">—</span>';
   G('hd-comm').innerHTML=totalComm>0?'<span class="red">'+fmt(-totalComm)+'</span>':'<span class="mu">—</span>';
@@ -2795,7 +2834,7 @@ function renderHistory(){
       var se=G('hist-summary');
       if(se&&filt.length){
         se.innerHTML='<div class="mg g3" style="margin-bottom:0">'+
-          '<div class="met"><div class="met-lbl">Total P&L</div><div class="met-val">'+fp(tot)+'</div></div>'+
+          '<div class="met"><div class="met-lbl">Closed P&L'+(yrF?' · '+yrF:' · all time')+'</div><div class="met-val">'+fp(tot)+'</div><div class="met-sub">realized cash</div></div>'+
           '<div class="met"><div class="met-lbl">Events</div><div class="met-val">'+filt.length+'</div></div>'+
           '<div class="met"><div class="met-lbl">Win/Loss</div><div class="met-val"><span class="green">'+ws+'W</span>/<span class="red">'+ls+'L</span></div></div>'+
         '</div>';
@@ -2870,9 +2909,9 @@ function renderHistory(){
       if(se2){
         se2.innerHTML='<div class="mg g4" style="margin-bottom:0">'+
           '<div class="met"><div class="met-lbl">Record</div><div class="met-val"><span class="green">'+fWins+'W</span> <span class="mu">/</span> <span class="red">'+fLosses+'L</span></div><div class="met-sub">closed campaigns only</div></div>'+
-          '<div class="met"><div class="met-lbl">Closed P&L</div><div class="met-val">'+fp(fTotal)+'</div><div class="met-sub">finished stories</div></div>'+
+          '<div class="met"><div class="met-lbl">Trade record $</div><div class="met-val">'+fp(fTotal)+'</div><div class="met-sub">finished campaigns'+(yrF?' closed in '+yrF:'')+'</div></div>'+
           '<div class="met"><div class="met-lbl">Banked in open</div><div class="met-val">'+fp(bankedOpen)+'</div><div class="met-sub">settled cash, campaigns still on</div></div>'+
-          '<div class="met"><div class="met-lbl">All settled cash</div><div class="met-val">'+fp(fTotal+bankedOpen)+'</div><div class="met-sub">= dashboard total</div></div>'+
+          '<div class="met"><div class="met-lbl">Closed P&L</div><div class="met-val">'+fp(fTotal+bankedOpen)+'</div><div class="met-sub">'+((yrF||srch)?'filtered view':oneTruth().sub)+'</div></div>'+
         '</div>';
       }
 
@@ -4121,6 +4160,7 @@ function renderScorecard(){
   var scc=G('sc-closed-total');if(scc)scc.innerHTML=fp(closedSettled);
   G('sc-open-collected').innerHTML=openCollected!==0?fp(openCollected):'<span class="mu">—</span>';
   G('sc-grand-total').innerHTML=fp(allSettledTotal);
+  try{var sct=G('sc-truth-sub');if(sct)sct.textContent=oneTruth().sub;}catch(e){}
 
   // Build strategy stats with yearly breakdown
   var byStrat={};
