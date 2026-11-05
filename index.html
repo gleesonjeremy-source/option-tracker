@@ -343,6 +343,14 @@ body.force-light{
     <div class="met"><div class="met-lbl">🎯 Most consistent</div><div class="met-val" id="sc-best-wr" style="font-size:14px;line-height:1.3">—</div><div class="met-sub" id="sc-best-wr-sub"></div></div>
   </div>
 
+  <!-- 💧 Short premium: every settled short sale graded on its own (Jeremy 11-04:
+       "ive been doing well on selling shorts but i dont see any of that") -->
+  <div class="card" style="margin-bottom:12px">
+    <div class="card-title">💧 Short premium — every sale scored</div>
+    <div id="sc-short-rows"><div class="empty">No settled short sales yet</div></div>
+    <div style="font-size:11px;color:var(--txt2);margin-top:8px;line-height:1.45">Each settled call and put gets its own W or L: kept = premium − buyback − commissions. A roll that buys back for more than it sold counts as an L here, even when the next call earns it back. The ticker line nets those out. This cash is already in Closed P&amp;L (most of it sits in 🛡️ banked in open), so this card adds no money. It grades the sales.</div>
+  </div>
+
   <!-- Strategy breakdown with sort toggle -->
   <div class="card" style="margin-bottom:12px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
@@ -4118,6 +4126,122 @@ function saveRollShort(){
   else renderDetail();
 }
 
+/* ============================================================
+   💧 SHORT PREMIUM — every settled short sale graded on its own.
+   Covered calls and defense calls never close as campaigns while the
+   shares are held, so they never get a W/L row in "By strategy".
+   This grades each sale: kept = premium − buyback − commissions, the
+   same math as calcSettledEvents (assigned call = the option alone;
+   the share leg is the stock, not the sale). Grades only, no new $.
+   ============================================================ */
+function shortSaleKept(c){
+  var qty=parseFloat(c.qty)||1,prem=parseFloat(c.premPerShare)||0,btc=parseFloat(c.btcPrice)||0;
+  var gross=prem*qty*100,out=0,comm=openComm(qty);
+  if(c.status==='expired'){comm+=cfg.ef;}
+  else if(c.status==='btc'||c.status==='rolled'){out=btc*qty*100;comm+=closeComm(qty);}
+  else if(c.status==='assigned'){comm+=cfg.af;}
+  return {gross:gross,out:out,comm:comm,kept:gross-out-comm};
+}
+function collectShortSales(){
+  var sales=[],puts=[],putsOpen=0,putsDefending=0;
+  function del(k){return !!(deletedEvents&&deletedEvents[k]);}
+  function addCall(pos,c,src,key){
+    if(!c||c.status==='open'||del(key))return;
+    var k=shortSaleKept(c);
+    sales.push({kind:'call',src:src,ticker:pos.ticker,posId:pos.id,status:c.status,
+      date:c.closeDate||c.dateSold||'',gross:k.gross,out:k.out,comm:k.comm,kept:k.kept});
+  }
+  positions.forEach(function(pos){
+    if(pos.type==='cc'){
+      (pos.calls||[]).forEach(function(c){addCall(pos,c,'cc','cc_'+pos.id+'_call_'+c.id);});
+      return;
+    }
+    if(pos.type!=='chain')return;
+    if(pos.defense)(pos.defense.calls||[]).forEach(function(c){addCall(pos,c,'defense','chain_'+pos.id+'_dc_'+c.id);});
+    (pos.shortLegs||[]).forEach(function(sl){
+      if(sl.status==='open'||del('chain_'+pos.id+'_sl_'+sl.id))return;
+      var k=shortSaleKept(sl);
+      sales.push({kind:(sl.optType==='Put'?'put':'call'),src:'shortleg',ticker:pos.ticker,posId:pos.id,
+        status:sl.status,date:sl.closeDate||sl.dateSold||'',gross:k.gross,out:k.out,comm:k.comm,kept:k.kept});
+    });
+    if((pos.strategy||'')==='Sell put (CSP)'){
+      var s=chainStats(pos);
+      if(s.isClosed){
+        var g=0;(pos.openLegs||[]).forEach(function(l){if(l&&l.action==='STO')g+=(parseFloat(l.price)||0)*(parseFloat(l.qty)||1)*100;});
+        puts.push({ticker:pos.ticker,posId:pos.id,date:getCloseDate(pos),gross:g,kept:s.finalPnL||0,
+          defended:!!pos.defense});
+      } else if(pos.defense){putsDefending++;}
+      else putsOpen++;
+    }
+  });
+  return {sales:sales,puts:puts,putsOpen:putsOpen,putsDefending:putsDefending};
+}
+function renderShortPremium(){
+  var el=G('sc-short-rows');if(!el)return;
+  var d=collectShortSales();
+  var calls=d.sales.filter(function(s){return s.kind==='call';});
+  var legPuts=d.sales.filter(function(s){return s.kind==='put';});
+  var thisYear=String(new Date().getFullYear());
+  function agg(list,grossKey){
+    var a={n:0,w:0,l:0,gross:0,kept:0,yrN:0,yrW:0,yrKept:0};
+    list.forEach(function(s){
+      a.n++;a.gross+=s[grossKey||'gross']||0;a.kept+=s.kept;
+      if(s.kept>=0)a.w++;else a.l++;
+      if((s.date||'').substring(0,4)===thisYear){a.yrN++;a.yrKept+=s.kept;if(s.kept>=0)a.yrW++;}
+    });
+    return a;
+  }
+  function pct(x,y){return y>0?Math.round(x/y*100):0;}
+  function head(title,a,sub){
+    var wr=pct(a.w,a.n),barC=a.kept>=0?'var(--green)':'var(--red)';
+    return '<div style="padding:10px 0;border-bottom:1px solid var(--border)">'+
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">'+
+        '<span style="font-weight:700;font-size:14px">'+title+'</span>'+
+        '<span class="pill '+(a.kept>=0?'p-win':'p-loss')+'">'+fp(a.kept)+'</span>'+
+        '<span style="font-size:12px;color:var(--txt2)">'+wr+'% win</span>'+
+      '</div>'+
+      '<div style="display:flex;gap:14px;font-size:12px;color:var(--txt2);flex-wrap:wrap;margin-bottom:6px">'+
+        '<span>'+a.n+' sale'+(a.n!==1?'s':'')+'</span>'+
+        '<span class="green">'+a.w+'W</span><span class="red">'+a.l+'L</span>'+
+        '<span>Sold '+fp(a.gross)+'</span>'+
+        '<span>Kept '+pct(a.kept,a.gross)+'%</span>'+
+        (a.yrN&&a.yrN!==a.n?'<span>'+thisYear+': '+a.yrW+'W / '+(a.yrN-a.yrW)+'L · '+fp(a.yrKept)+'</span>':'')+
+      '</div>'+
+      '<div class="stat-bar-bg" style="margin-bottom:6px"><div class="stat-bar" style="width:'+wr+'%;background:'+barC+'"></div></div>'+
+      (sub||'')+
+    '</div>';
+  }
+  function tickerRows(list){
+    var by={};
+    list.forEach(function(s){(by[s.ticker]=by[s.ticker]||[]).push(s);});
+    return Object.keys(by).map(function(t){return [t,agg(by[t])];})
+      .sort(function(a,b){return b[1].kept-a[1].kept;})
+      .map(function(e){var a=e[1];
+        return '<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-top:1px solid var(--border);font-size:12px;gap:8px">'+
+          '<span style="font-weight:600">'+e[0]+'</span>'+
+          '<span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end">'+
+            '<span style="color:var(--txt2)">'+a.w+'W / '+a.l+'L</span>'+
+            '<span style="color:var(--txt2)">sold '+fmt(a.gross).replace('.00','')+' · kept '+pct(a.kept,a.gross)+'%</span>'+
+            '<span style="font-weight:700;min-width:70px;text-align:right">'+fp(a.kept)+'</span>'+
+          '</span></div>';
+      }).join('');
+  }
+  var html='';
+  if(calls.length) html+=head('Short calls',agg(calls),'<div style="margin-top:4px">'+tickerRows(calls)+'</div>');
+  var putSales=d.puts.map(function(p){return {ticker:p.ticker,date:p.date,gross:p.gross,kept:p.kept};}).concat(legPuts);
+  var putNote=[];
+  if(d.putsOpen)putNote.push(d.putsOpen+' open');
+  if(d.putsDefending)putNote.push('🛡️ '+d.putsDefending+' assigned, defending (the campaign scores when it ends; its calls are graded above)');
+  if(putSales.length||putNote.length){
+    var a=agg(putSales);
+    html+=putSales.length?head('Short puts (CSP)',a,
+        '<div style="margin-top:4px">'+tickerRows(putSales)+'</div>'+
+        (putNote.length?'<div style="font-size:12px;color:var(--txt2);margin-top:6px">Not graded yet: '+putNote.join(' · ')+'</div>':''))
+      :'<div style="padding:10px 0;font-size:12px;color:var(--txt2)"><b style="color:var(--txt)">Short puts (CSP)</b> · none finished yet · '+putNote.join(' · ')+'</div>';
+  }
+  el.innerHTML=html||'<div class="empty">No settled short sales yet</div>';
+}
+
 var scSort = 'pnl'; // 'pnl' or 'wr'
 
 function setSCSort(s){
@@ -4161,6 +4285,7 @@ function renderScorecard(){
   G('sc-open-collected').innerHTML=openCollected!==0?fp(openCollected):'<span class="mu">—</span>';
   G('sc-grand-total').innerHTML=fp(allSettledTotal);
   try{var sct=G('sc-truth-sub');if(sct)sct.textContent=oneTruth().sub;}catch(e){}
+  try{renderShortPremium();}catch(e){var spe=G('sc-short-rows');if(spe)spe.innerHTML='<div class="empty">Short premium card error: '+e.message+'</div>';}
 
   // Build strategy stats with yearly breakdown
   var byStrat={};
