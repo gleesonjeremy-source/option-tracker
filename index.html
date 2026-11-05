@@ -348,7 +348,7 @@ body.force-light{
   <div class="card" style="margin-bottom:12px">
     <div class="card-title">💧 Short premium — every sale scored</div>
     <div id="sc-short-rows"><div class="empty">No settled short sales yet</div></div>
-    <div style="font-size:11px;color:var(--txt2);margin-top:8px;line-height:1.45">Each settled call and put gets its own W or L: kept = premium − buyback − commissions. A roll that buys back for more than it sold counts as an L here, even when the next call earns it back. The ticker line nets those out. This cash is already in Closed P&amp;L (most of it sits in 🛡️ banked in open), so this card adds no money. It grades the sales.</div>
+    <div style="font-size:11px;color:var(--txt2);margin-top:8px;line-height:1.45">Each settled call and put gets its own W or L: kept = premium − buyback − commissions. A roll that buys back for more than it sold counts as an L here, even when the next call earns it back. The ticker line nets those out. 🛡️ marks calls sold on shares you were assigned (BMNR, NOK, CRWV…); they are covered calls too and count in the total. This cash is already in Closed P&amp;L (most of it sits in 🛡️ banked in open), so this card adds no money. It grades the sales.</div>
   </div>
 
   <!-- Strategy breakdown with sort toggle -->
@@ -4214,11 +4214,11 @@ function renderShortPremium(){
   function tickerRows(list){
     var by={};
     list.forEach(function(s){(by[s.ticker]=by[s.ticker]||[]).push(s);});
-    return Object.keys(by).map(function(t){return [t,agg(by[t])];})
+    return Object.keys(by).map(function(t){return [t,agg(by[t]),by[t].some(function(s){return s.src==='defense';})];})
       .sort(function(a,b){return b[1].kept-a[1].kept;})
       .map(function(e){var a=e[1];
         return '<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-top:1px solid var(--border);font-size:12px;gap:8px">'+
-          '<span style="font-weight:600">'+e[0]+'</span>'+
+          '<span style="font-weight:600">'+e[0]+(e[2]?' 🛡️':'')+'</span>'+
           '<span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end">'+
             '<span style="color:var(--txt2)">'+a.w+'W / '+a.l+'L</span>'+
             '<span style="color:var(--txt2)">sold '+fmt(a.gross).replace('.00','')+' · kept '+pct(a.kept,a.gross)+'%</span>'+
@@ -4227,7 +4227,12 @@ function renderShortPremium(){
       }).join('');
   }
   var html='';
-  if(calls.length) html+=head('Short calls',agg(calls),'<div style="margin-top:4px">'+tickerRows(calls)+'</div>');
+  if(calls.length){
+    // One covered-call number: calls on shares you bought + calls on assigned (🛡️ defense) shares
+    var bought=calls.filter(function(s){return s.src!=='defense';}),assigned=calls.filter(function(s){return s.src==='defense';});
+    var split=assigned.length?'<div style="font-size:12px;color:var(--txt2);margin-bottom:4px">On shares you bought '+fp(agg(bought).kept)+' ('+bought.length+') · on assigned shares 🛡️ '+fp(agg(assigned).kept)+' ('+assigned.length+')</div>':'';
+    html+=head('Covered calls',agg(calls),split+'<div style="margin-top:4px">'+tickerRows(calls)+'</div>');
+  }
   var putSales=d.puts.map(function(p){return {ticker:p.ticker,date:p.date,gross:p.gross,kept:p.kept};}).concat(legPuts);
   var putNote=[];
   if(d.putsOpen)putNote.push(d.putsOpen+' open');
