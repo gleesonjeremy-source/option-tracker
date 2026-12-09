@@ -330,6 +330,13 @@ body.force-light{
     <div class="met"><div class="met-lbl" id="sc-month-lbl">This month</div><div class="met-val" id="sc-month">—</div><div class="met-sub">Closed P&L · realized cash</div></div>
     <div class="met"><div class="met-lbl" id="sc-year-lbl">This year</div><div class="met-val" id="sc-year">—</div><div class="met-sub">Closed P&L · realized cash (incl. banked in open)</div></div>
   </div>
+  <!-- 📅 Month by month (Jeremy 11-14: "monthly income. closed trades and account value so i can
+       see where the best months occur and did we over trade that month" — built Tue 12-08) -->
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-title" id="sc-months-title">📅 Month by month</div>
+    <div id="sc-months"><div class="empty">No settled results this year yet</div></div>
+    <div style="font-size:11px;color:var(--txt2);margin-top:8px;line-height:1.45">Closed income = realized cash dated in that month, the same count as the tiles above. A trade = every settled result; rolls and adjustments on a position still open add to income but are not counted as trades. Account = the last value on file that month (the current month = the latest read; before Oct 3 it was read at the open). Change is the plain difference from the month before — deposits are not taken out of it, they are shown beside it.</div>
+  </div>
   <!-- All settled cash, decomposed: closed campaigns + banked in open campaigns -->
   <div class="mg g3" style="margin-bottom:16px">
     <div class="met"><div class="met-lbl">Trade record $</div><div class="met-val" id="sc-closed-total">—</div><div class="met-sub">finished campaigns, all time</div></div>
@@ -1267,7 +1274,13 @@ function renderAcct(a){
      (a.needed_per_wk!=null && a.needed>0 ? ' · ≈ ' + f(a.needed_per_wk) + '/wk to reach it by ' + (a.year_end||'').slice(5) : ''));
 }
 
+/* 📅 the latest /cashData read, kept so the Scorecard's month table can show the account at each
+   month end (cashData.month_ends — written by scanner/cash_snapshot.py; this page only renders). */
+var cashLatest = null;
+
 function renderCashRail(c){
+  cashLatest = c || null;
+  try{ var scv=document.getElementById('v-scorecard'); if(scv && scv.classList.contains('on')) renderMonthTable(); }catch(e){}
   try{ renderAcct(c && c.account); }catch(e){}
   var rail = document.getElementById('cash-rail');
   if(!rail) return;
@@ -2071,6 +2084,11 @@ function showV(name){
 /* ============================================================
    HOME RENDER
    ============================================================ */
+// ONE definition of "not a settled outcome" (Jeremy 2026-08-11 "win is a win"): cash management on
+// a position still open. Home's win rate / profit factor / R:R and the Scorecard's month table
+// both read it, so the two can never count a trade differently. (Lives AFTER showV on purpose —
+// the scanner's parity harness cuts the engine from sanitizePos up to showV.)
+var OPEN_MGMT={'Roll (open pos)':1,'Adj (open pos)':1,'Leg closed (open pos)':1};
 function renderHome(){
   try{
   try{renderDeposits();}catch(e){}
@@ -2100,7 +2118,7 @@ function renderHome(){
   // Win rate counts every SETTLED OUTCOME ("win is a win" — Jeremy 2026-08-11):
   // closed campaigns + settled CC/defense calls + share sales. Mid-flight cash
   // management on open chains (roll/adj/leg-close) is not an outcome — excluded.
-  var OPEN_MGMT={'Roll (open pos)':1,'Adj (open pos)':1,'Leg closed (open pos)':1};
+  // (OPEN_MGMT is defined once, above renderHome — the month table counts the same way.)
   var wins=0,losses=0,grossWin=0,grossLoss=0;
   allEvents.forEach(function(e){
     if(OPEN_MGMT[e.type])return;
@@ -4256,6 +4274,98 @@ function setSCSort(s){
   renderScorecard();
 }
 
+/* 📅 MONTH BY MONTH (Jeremy Sat 11-14: "monthly income. closed trades and account value so i can
+   see where the best months occur and did we over trade that month"; built Tue 12-08 on his three
+   picks: start at the first month with a result · a trade = every settled result · on the Scorecard).
+   monthTable is PURE (events + deposits + month ends in, rows out) so it can be run outside the page.
+   - income  = every settled dollar dated in the month — the Scorecard month tile's own test
+               (date.substring(0,7)), so the months add up to the year tile exactly
+   - n/w/sum = Home's count of settled outcomes (OPEN_MGMT types add to income, never to the count)
+   - value   = the account at month end, from cashData.month_ends (the mini writes it; this page
+               computes no account value); change = the plain difference from the month before,
+               the first month measured from month_ends.base. Deposits are NOT taken out of it.
+   - dep/wd  = the deposits ledger split by sign. */
+function monthTable(events,deps,monthEnds,year){
+  var yr=String(year),by={};
+  function row(m){if(!by[m])by[m]={m:m,income:0,n:0,w:0,sum:0,dep:0,wd:0,value:null,valueDate:null,change:null};return by[m];}
+  (events||[]).forEach(function(e){
+    if(!e||!e.date||e.date.substring(0,4)!==yr)return;
+    var r=row(e.date.substring(0,7)),p=e.pnl||0;
+    r.income+=p;
+    if(OPEN_MGMT[e.type])return;
+    r.n++;r.sum+=p;if(p>=0)r.w++;
+  });
+  (deps||[]).forEach(function(d){
+    if(!d||String(d.date||'').slice(0,4)!==yr||!isFinite(+d.amount))return;
+    var r=row(String(d.date).slice(0,7)),a=+d.amount;
+    if(a>=0)r.dep+=a;else r.wd+=-a;
+  });
+  var me=(monthEnds&&String(monthEnds.year)===yr)?monthEnds:null;
+  ((me&&me.rows)||[]).forEach(function(x){
+    if(x&&x.m&&String(x.m).substring(0,4)===yr&&typeof x.value==='number'){var r=row(x.m);r.value=x.value;r.valueDate=x.date||null;}
+  });
+  var keys=Object.keys(by).sort(),rows=[];
+  if(keys.length){
+    // every month from the first with anything to the last with anything — a quiet month still shows
+    var y=+yr,m0=+keys[0].substring(5,7),m1=+keys[keys.length-1].substring(5,7);
+    for(var mm=m0;mm<=m1;mm++)rows.push(row(y+'-'+('0'+mm).slice(-2)));
+  }
+  var prev=(me&&me.base&&typeof me.base.value==='number')?me.base.value:null;
+  rows.forEach(function(r){if(r.value!==null){r.change=prev!==null?r.value-prev:null;prev=r.value;}});
+  var tot={income:0,n:0,w:0,sum:0,dep:0,wd:0};
+  rows.forEach(function(r){tot.income+=r.income;tot.n+=r.n;tot.w+=r.w;tot.sum+=r.sum;tot.dep+=r.dep;tot.wd+=r.wd;});
+  return {year:yr,rows:rows,total:tot,base:(me&&me.base)||null};
+}
+function renderMonthTable(){
+  var el=G('sc-months');if(!el)return;
+  var yr=String(new Date().getFullYear());
+  var evs=calcAllSettledEvents();
+  var yearPnL=evs.filter(function(e){return e.date&&e.date.substring(0,4)===yr;}).reduce(function(a,e){return a+(e.pnl||0);},0);
+  var t=monthTable(evs,deposits,cashLatest&&cashLatest.month_ends,yr);
+  var ttl=G('sc-months-title');if(ttl)ttl.textContent='📅 Month by month · '+yr;
+  if(!t.rows.length){el.innerHTML='<div class="empty">No settled results this year yet</div>';return;}
+  var MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function usd(v){return '$'+Math.abs(Math.round(v)).toLocaleString();}
+  function sgn(v){return (v>0?'+':(v<0?'−':''))+usd(v);}
+  function trades(r){
+    if(!r.n)return '<span>no trades</span>';
+    return '<span>'+r.n+' trade'+(r.n!==1?'s':'')+'</span>'+
+      '<span>'+Math.round(r.w/r.n*100)+'% won</span>'+
+      '<span>avg '+fmt(r.sum/r.n)+' a trade</span>';
+  }
+  function flows(r){
+    return (r.dep?'<span>deposits +'+usd(r.dep)+'</span>':'')+(r.wd?'<span>withdrawals −'+usd(r.wd)+'</span>':'');
+  }
+  var best=null;
+  t.rows.forEach(function(r){if(r.income>0&&(best===null||r.income>best.income))best=r;});
+  var line='display:flex;gap:12px;font-size:12px;color:var(--txt2);flex-wrap:wrap';
+  var html=t.rows.slice().reverse().map(function(r){
+    var acct=r.value===null?'<span>account —</span>':
+      '<span>account '+usd(r.value)+'</span>'+
+      (r.change===null?'':'<span class="'+(r.change>=0?'green':'red')+'">'+sgn(r.change)+'</span>');
+    return '<div style="padding:9px 0;border-bottom:1px solid var(--border)">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:3px">'+
+        '<span style="font-weight:700;font-size:14px">'+MN[+r.m.substring(5,7)-1]+(best===r?' 🏆':'')+'</span>'+
+        '<span style="font-weight:700">'+fp(r.income)+'</span>'+
+      '</div>'+
+      '<div style="'+line+';margin-bottom:2px">'+trades(r)+'</div>'+
+      '<div style="'+line+'">'+acct+flows(r)+'</div>'+
+    '</div>';
+  }).join('');
+  var gap=t.total.income-yearPnL,ok=Math.abs(gap)<0.01;
+  html+='<div style="padding:10px 0 2px">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:3px">'+
+      '<span style="font-weight:800;font-size:14px">'+yr+' total</span>'+
+      '<span style="font-weight:800">'+fp(t.total.income)+'</span>'+
+    '</div>'+
+    '<div style="'+line+';margin-bottom:2px">'+trades(t.total)+'</div>'+
+    '<div style="'+line+'">'+(flows(t.total)||'<span>no deposits on record</span>')+
+      '<span'+(ok?'':' style="color:var(--red,#ef5350);font-weight:700"')+'>'+
+        (ok?'= the year tile ✅':'⚠️ off '+fmt(gap)+' vs the year tile')+'</span></div>'+
+  '</div>';
+  el.innerHTML=html;
+}
+
 function renderScorecard(){
   var now=new Date();
   var thisMonth=now.getFullYear()+'-'+('0'+(now.getMonth()+1)).slice(-2);
@@ -4274,6 +4384,7 @@ function renderScorecard(){
   G('sc-year-lbl').textContent='Year '+thisYear;
   G('sc-month').innerHTML=closed.length?fp(monthPnL):'<span class="mu">—</span>';
   G('sc-year').innerHTML=closed.length?fp(yearPnL):'<span class="mu">—</span>';
+  try{renderMonthTable();}catch(e){var mte=G('sc-months');if(mte)mte.innerHTML='<div class="empty">Month table error: '+e.message+'</div>';}
 
   // Decompose all settled cash: closed campaigns + banked inside open campaigns.
   // Same events engine as the dashboard, split by position status — so the three
