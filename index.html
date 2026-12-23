@@ -255,22 +255,26 @@ body.force-light{
     </div>
   </div>
 
-  <!-- DASHBOARD -->
-  <div class="mg g4" style="margin-bottom:8px">
-    <div class="met"><div class="met-lbl">Closed P&L · all time</div><div class="met-val" id="hd-total"><span class="mu">—</span></div><div class="met-sub">realized cash — every settled $</div></div>
-    <div class="met"><div class="met-lbl">Closed P&L · this week</div><div class="met-val" id="hd-week"><span class="mu">—</span></div><div class="met-sub">realized cash since Sunday</div></div>
-    <div class="met"><div class="met-lbl" id="hd-month-lbl">Closed P&L · this month</div><div class="met-val" id="hd-month"><span class="mu">—</span></div><div class="met-sub">realized cash</div></div>
-    <div class="met"><div class="met-lbl">💼 Break-even pace · 4 wks</div><div class="met-val" id="hd-pace"><span class="mu">—</span></div><div class="met-sub" id="hd-pace-sub">vs $130/wk</div></div>
+  <!-- 🎯 CLOSED INCOME (⚖️ Jeremy Sun 12-06 'Yes, that's it' · 'Yes, all three' · built Wed 12-23): this week ·
+       this month · this year, each with what it needs to be (18% of the Jan 1 balance, from 2027), how far off,
+       and where it came from. Rendered by renderIncome(); the target comes from /cashData.targets. -->
+  <div class="card" id="inc-card" style="margin-bottom:8px">
+    <div class="card-title" style="margin-bottom:2px">🎯 Closed income</div>
+    <div id="inc-head" style="font-size:12px;color:var(--txt2);line-height:1.4;margin:4px 0 9px"></div>
+    <div id="inc-rows"></div>
+    <details style="font-size:11px;color:var(--txt2);margin-top:8px;line-height:1.45;border-top:1px solid var(--border);padding-top:8px"><summary style="cursor:pointer">Covered calls = every call sold on shares you hold, bought or assigned. Ideas = everything else. <u>More</u></summary>
+      <div style="margin-top:6px">An idea that got assigned stays an idea: its shares and its own options count there, the calls you sell on those shares count as covered calls. Shares you bought to sell calls on count with the covered calls when they are sold or called away. Got away = an idea that finished down more than $500, the whole trade. Bought back at a loss = the old call cost more to buy back than it sold for, rolls included. The target: 18% of the account at the last close of the year before, fixed all year. A month needs a twelfth of it, a week a fifty-second. Deposits do not raise it. A finished year never changes: when an older trade ends, what already closed in an earlier year stays there and the rest counts now.</div></details>
   </div>
   <!-- 📒 ONE TRACKER TRUTH (⚖️ Jeremy Tue 10-06): Closed P&L = realized cash on every
        screen; this line proves Home = Scorecard = History or names what's off -->
   <div id="hd-truth" class="met-sub" style="margin:-2px 2px 12px;font-size:12px"></div>
   <div class="mg g3" style="margin-bottom:16px">
-    <div class="met"><div class="met-lbl">Win rate</div><div class="met-val" id="hd-wr">—</div><div class="met-sub">Every settled outcome — campaigns + calls</div></div>
-    <div class="met"><div class="met-lbl">CC premiums banked</div><div class="met-val" id="hd-prem"><span class="mu">—</span></div><div class="met-sub">Settled CC calls only, net after buybacks</div></div>
-    <div class="met"><div class="met-lbl">Commissions</div><div class="met-val" id="hd-comm"><span class="mu">—</span></div><div class="met-sub">Total paid</div></div>
+    <div class="met"><div class="met-lbl">Closed P&L · all time</div><div class="met-val" id="hd-total"><span class="mu">—</span></div><div class="met-sub">realized cash — every settled $</div></div>
+    <div class="met"><div class="met-lbl">💼 Break-even pace · 4 wks</div><div class="met-val" id="hd-pace"><span class="mu">—</span></div><div class="met-sub" id="hd-pace-sub">vs $130/wk</div></div>
+    <div class="met"><div class="met-lbl">Win rate</div><div class="met-val" id="hd-wr">—</div><div class="met-sub" id="hd-wr-sub">Every settled outcome — campaigns + calls</div></div>
     <div class="met"><div class="met-lbl">Profit factor</div><div class="met-val" id="hd-pf"><span class="mu">—</span></div><div class="met-sub" id="hd-pf-sub">Goal 2.0 · floor 1.3</div></div>
     <div class="met"><div class="met-lbl">Realized R:R</div><div class="met-val" id="hd-rr"><span class="mu">—</span></div><div class="met-sub" id="hd-rr-sub">Goal ≥1.0:1</div></div>
+    <div class="met"><div class="met-lbl">Commissions</div><div class="met-val" id="hd-comm"><span class="mu">—</span></div><div class="met-sub">Total paid</div></div>
   </div>
 
   <!-- 💼 ACCOUNT (⚖️ Jeremy Sat 2026-10-03: account value + growth "move to tracker" —
@@ -280,7 +284,7 @@ body.force-light{
   <div class="mg g3" id="acct-rail" style="display:none;margin-bottom:16px">
     <div class="met"><div class="met-lbl">💼 Account value</div><div class="met-val" id="ac-val"><span class="mu">—</span></div><div class="met-sub" id="ac-asof">TradeStation close</div></div>
     <div class="met"><div class="met-lbl">📈 Growth</div><div class="met-val" id="ac-growth">—</div><div class="met-sub" id="ac-since">since the season start · deposits out</div></div>
-    <div class="met"><div class="met-lbl">🏁 Closed P&amp;L vs the floor</div><div class="met-val" id="ac-closed">—</div><div class="met-sub" id="ac-floor">18% a year</div></div>
+    <div class="met" id="ac-floor-tile"><div class="met-lbl">🏁 Closed P&amp;L vs the floor</div><div class="met-val" id="ac-closed">—</div><div class="met-sub" id="ac-floor">18% a year</div></div>
   </div>
 
   <!-- 💵 DEPOSITS (2026-09-18): the human-owned ledger — one tap after you fund
@@ -333,7 +337,10 @@ body.force-light{
   <!-- 📅 Month by month (Jeremy 11-14: "monthly income. closed trades and account value so i can
        see where the best months occur and did we over trade that month" — built Tue 12-08) -->
   <div class="card" style="margin-bottom:16px">
-    <div class="card-title" id="sc-months-title">📅 Month by month</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+      <div class="card-title" id="sc-months-title" style="margin-bottom:0">📅 Month by month</div>
+      <div id="sc-years" style="display:flex;gap:6px"></div>
+    </div>
     <div id="sc-months"><div class="empty">No settled results this year yet</div></div>
     <div style="font-size:11px;color:var(--txt2);margin-top:8px;line-height:1.45">Closed income = realized cash dated in that month, the same count as the tiles above. A trade = every settled result; rolls and adjustments on a position still open add to income but are not counted as trades. Account = the last value on file that month (the current month = the latest read; before Oct 3 it was read at the open). Change is the plain difference from the month before — deposits are not taken out of it, they are shown beside it.</div>
   </div>
@@ -1260,6 +1267,8 @@ function renderAcct(a){
   var f = function(v){ return '$' + Math.abs(Math.round(v||0)).toLocaleString(); };
   var sf = function(v){ return (v>0?'+':(v<0?'−':'')) + f(v); };
   var col = function(el,v){ el.style.color = v>=0 ? 'var(--green,#4caf50)' : 'var(--red,#ef5350)'; };
+  // from 2027 the income card carries the 18% (one home per number): this tile shows only while the year has no target
+  var ft=document.getElementById('ac-floor-tile'); if(ft) ft.style.display = yearTarget(new Date().getFullYear()) ? 'none' : '';
   document.getElementById('ac-val').textContent = f(a.value);
   document.getElementById('ac-asof').textContent = 'TradeStation · ' + (a.value_asof||a.value_date||'');
   var g = document.getElementById('ac-growth');
@@ -1281,6 +1290,7 @@ var cashLatest = null;
 function renderCashRail(c){
   cashLatest = c || null;
   try{ var scv=document.getElementById('v-scorecard'); if(scv && scv.classList.contains('on')) renderMonthTable(); }catch(e){}
+  try{ renderIncome(calcAllSettledEvents(), new Date()); }catch(e){}   // the target rides this node
   try{ renderAcct(c && c.account); }catch(e){}
   var rail = document.getElementById('cash-rail');
   if(!rail) return;
@@ -1929,6 +1939,7 @@ function chainStats(pos){
 
 /* ============================================================
    SETTLED EVENTS ENGINE - single source of truth for P&L
+   Every line also carries `calls`: how much of it is covered calls (the rest is ideas — 🧭 THE TWO SIDES below).
    ============================================================ */
 function calcSettledEvents(pos){
   var events=[];
@@ -1966,23 +1977,37 @@ function calcSettledEvents(pos){
       events.push({date:r.date,type:'Prior structure',pnl:r.amount||0,ticker:pos.ticker,posId:pos.id,
         detail:r.desc||'',evKey:evKey});
     });
+    // a covered-call position is covered calls all the way: its calls, and its shares when they are sold or called away
+    events.forEach(function(e){e.calls=e.pnl||0;});
   } else {
     var s=chainStats(pos);
+    /* 📅 A FINISHED YEAR NEVER CHANGES (⚖️ Jeremy Wed 12-23: 'Keep it in 2026'). While a trade is open, its rolls, its
+       closed legs and the calls and share sales of its 🛡️ layer each settle on their own line. When it finishes, ONE
+       line carries the whole trade — except what settled in an EARLIER year, which keeps its own line in its own
+       year; the finish line carries the rest. whole = the trade's full result (a win and "got away" are judged on
+       it, and the trade record reads it) · prior = what stayed in earlier years · inside = the lines folded in. */
+    var full=null,finYr='';
     if(s.isClosed){
-      var evKey='chain_'+pos.id+'_close';
-      events.push({date:getCloseDate(pos),type:pos.strategy||'Position',pnl:s.finalPnL||0,
-        ticker:pos.ticker,posId:pos.id,isFull:true,evKey:evKey});
-    } else {
-      // Open chain position: emit individual roll/adj/close events
-      (pos.events||[]).forEach(function(ev){
-        if(ev.eventType==='open') return;
-        if(!ev.netCash) return;
-        var evKey='chain_'+pos.id+'_ev_'+ev.id;
-        var evType=ev.eventType==='roll'?'Roll (open pos)':ev.eventType==='adj'?'Adj (open pos)':'Leg closed (open pos)';
-        events.push({date:ev.date,type:evType,pnl:ev.netCash,
-          ticker:pos.ticker,posId:pos.id,evKey:evKey});
-      });
+      full={date:getCloseDate(pos),type:pos.strategy||'Position',pnl:s.finalPnL||0,whole:s.finalPnL||0,prior:0,calls:0,
+        inside:[],ticker:pos.ticker,posId:pos.id,isFull:true,evKey:'chain_'+pos.id+'_close'};
+      finYr=(full.date||'').substring(0,4);
+      events.push(full);
     }
+    var line=function(ev,always){   // always = a short leg, which has its own line whether the trade is open or not
+      var earlier=!!(full&&finYr&&ev.date&&ev.date.substring(0,4)<finYr&&!deletedEvents[ev.evKey]);
+      if(earlier){full.pnl-=(ev.pnl||0);full.prior+=(ev.pnl||0);}
+      else if(full&&!always){full.calls+=(ev.calls||0);full.inside.push(ev);return;}
+      events.push(ev);
+    };
+    // The chain's own roll/adj/close events
+    (pos.events||[]).forEach(function(ev){
+      if(ev.eventType==='open') return;
+      if(!ev.netCash) return;
+      var evKey='chain_'+pos.id+'_ev_'+ev.id;
+      var evType=ev.eventType==='roll'?'Roll (open pos)':ev.eventType==='adj'?'Adj (open pos)':'Leg closed (open pos)';
+      line({date:ev.date,type:evType,pnl:ev.netCash,calls:0,
+        ticker:pos.ticker,posId:pos.id,evKey:evKey});
+    });
     // Emit each closed shortLeg as its own realized event (open or closed position)
     (pos.shortLegs||[]).forEach(function(sl){
       if(sl.status==='open') return;
@@ -2001,12 +2026,12 @@ function calcSettledEvents(pos){
         pnl=(prem-btc)*qty*100-openComm(qty)-closeComm(qty);
         type='Short rolled';
       }
-      events.push({date:sl.closeDate||sl.dateSold,type:type,pnl:pnl,
-        ticker:pos.ticker,posId:pos.id,evKey:evKey});
+      line({date:sl.closeDate||sl.dateSold,type:type,pnl:pnl,calls:0,
+        ticker:pos.ticker,posId:pos.id,evKey:evKey},true);
     });
     // Defense layer: banked calls + share sales are settled cash while the campaign fights on.
-    // (When the campaign closes, the single full event above already includes them.)
-    if(pos.defense&&!s.isClosed){
+    // (When the campaign closes, the finish line above includes this year's; an earlier year keeps its own.)
+    if(pos.defense){
       (pos.defense.calls||[]).forEach(function(c){
         if(c.status==='open') return;
         var qty=parseFloat(c.qty)||1;
@@ -2018,11 +2043,12 @@ function calcSettledEvents(pos){
         else if(c.status==='btc'){grossOut=btc*qty*100;comm+=closeComm(qty);type='Defense call BTC';}
         else if(c.status==='rolled'){grossOut=btc*qty*100;comm+=closeComm(qty);type='Defense call rolled';}
         else if(c.status==='assigned'){comm+=cfg.af;type='Defense call assigned';}
-        events.push({date:c.closeDate||c.dateSold||'',type:type,pnl:prem*qty*100-grossOut-comm,
+        var kept=prem*qty*100-grossOut-comm;   // a call sold on assigned shares is a covered call
+        line({date:c.closeDate||c.dateSold||'',type:type,pnl:kept,calls:kept,
           ticker:pos.ticker,posId:pos.id,evKey:'chain_'+pos.id+'_dc_'+c.id});
       });
       (pos.defense.shareSales||[]).forEach(function(ss){
-        events.push({date:ss.date,type:'Shares sold (defense)',pnl:ss.pnl||0,ticker:pos.ticker,posId:pos.id,
+        line({date:ss.date,type:'Shares sold (defense)',pnl:ss.pnl||0,calls:0,ticker:pos.ticker,posId:pos.id,
           detail:ss.qty+' shares @ $'+parseFloat(ss.salePrice||0).toFixed(2),evKey:'chain_'+pos.id+'_dsale_'+ss.id});
       });
     }
@@ -2039,6 +2065,31 @@ function calcAllSettledEvents(){
     });
   });
   return all.sort(function(a,b){return(b.date||'').localeCompare(a.date||'');});
+}
+
+/* ============================================================
+   🧭 THE TWO SIDES (⚖️ Jeremy Sun 12-06 'Yes, all three' · Wed 12-23 the map): every settled line
+   splits into covered calls and ideas. It SPLITS a line and never changes one: calls + ideas = pnl, always.
+   - Covered calls = every call sold on shares he holds, bought or assigned (the Short premium card's own
+     number), and a covered-call position's shares when they are sold or called away.
+   - Ideas = everything else. An idea that got assigned stays an idea (the origin law): the calls sold on those
+     shares are covered calls, while it is open and when it finishes; its options and its shares are the idea.
+   The scanner's copy is core/tracker_book.settled_events (`calls` on each row); the deploy check runs both.
+   ============================================================ */
+var GOT_AWAY=500;   // an idea that finished down more than his $500 rule
+function sideSplit(ev){var c=ev.calls||0;return {calls:c,ideas:(ev.pnl||0)-c};}
+// one window's income: total · the two sides · ideas that got away · calls bought back at a loss
+function incomeOf(events){
+  var r={total:0,calls:0,ideas:0,away:[],back:[]};
+  function boughtBack(e){if((e.pnl||0)<0&&/^(Defense call|Call) (BTC|rolled)$/.test(e.type||''))r.back.push(e);}
+  (events||[]).forEach(function(e){
+    var s=sideSplit(e);
+    r.total+=(e.pnl||0);r.calls+=s.calls;r.ideas+=s.ideas;
+    if(e.isFull&&e.whole<-GOT_AWAY)r.away.push(e);   // judged and shown on the whole trade
+    boughtBack(e);
+    (e.inside||[]).forEach(boughtBack);
+  });
+  return r;
 }
 
 /* ============================================================
@@ -2089,28 +2140,89 @@ function showV(name){
 // both read it, so the two can never count a trade differently. (Lives AFTER showV on purpose —
 // the scanner's parity harness cuts the engine from sanitizePos up to showV.)
 var OPEN_MGMT={'Roll (open pos)':1,'Adj (open pos)':1,'Leg closed (open pos)':1};
+// …and ONE definition of a win ("win is a win"): a finished trade is judged on its WHOLE result, even when part of it
+// settled in an earlier year and stayed there (📅 the year rule in calcSettledEvents). Dollars are always the line's own.
+function isWin(e){return ((e.isFull&&typeof e.whole==='number')?e.whole:(e.pnl||0))>=0;}
+/* 🎯 THE INCOME CARD (built Wed 12-23). The count he confirmed Sun 12-06: the year's target = 18% of the account at
+   the close of the year before's last trading day, fixed all year · month = ÷ 12 · week = ÷ 52 · closed income by
+   the date it settled · deposits never raise it · it starts Jan 1 2027. The target is worked out in ONE place, the
+   scanner's core/account_score.year_target, and arrives as /cashData.targets; this page only reads it. */
+var MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function usd0(v){return '$'+Math.abs(Math.round(v||0)).toLocaleString();}
+function sgn0(v){v=Math.round(v||0);return (v>0?'+':(v<0?'−':''))+usd0(v);}
+function yearTarget(yr){
+  var t=cashLatest&&cashLatest.targets&&cashLatest.targets[String(yr)];
+  return (t&&typeof t.target==='number')?t:null;
+}
+function incomeNotes(r,yearRow){
+  var h='',s='font-size:12px;color:var(--txt2);line-height:1.45;margin-top:2px';
+  if(r.away.length){
+    var a=r.away.slice().sort(function(x,y){return x.whole-y.whole;}),sum=a.reduce(function(z,e){return z+e.whole;},0);
+    h+='<div style="'+s+'"><b class="red">Got away '+sgn0(sum)+'</b> · '+a.map(function(e){
+      return '<span style="white-space:nowrap">'+e.ticker+' '+sgn0(e.whole)+' ('+MON3[+e.date.substring(5,7)-1]+' '+(+e.date.substring(8,10))+')</span>';}).join(' · ')+'</div>';
+  } else if(yearRow) h+='<div style="'+s+'">Nothing got away ✅</div>';
+  if(r.back.length){
+    var by={},tot=0;r.back.forEach(function(e){tot+=e.pnl;(by[e.ticker]=by[e.ticker]||{n:0,s:0});by[e.ticker].n++;by[e.ticker].s+=e.pnl;});
+    h+='<div style="'+s+'"><b>Calls bought back at a loss '+sgn0(tot)+'</b> ('+r.back.length+') · '+
+      Object.keys(by).sort(function(x,y){return by[x].s-by[y].s;}).map(function(k){
+        return '<span style="white-space:nowrap">'+k+' '+sgn0(by[k].s)+(by[k].n>1?' ('+by[k].n+')':'')+'</span>';}).join(' · ')+'</div>';
+  }
+  return h;
+}
+function needLine(got,need){
+  var d=got-need;
+  return 'needs '+usd0(need)+' · '+(d>=0?'<span class="green">✅ '+usd0(d)+' over</span>':'<b>'+usd0(d)+' to go</b>');
+}
+function renderIncome(allEvents,now){
+  var el=G('inc-rows');if(!el)return;
+  var yr=String(now.getFullYear()),mo=yr+'-'+('0'+(now.getMonth()+1)).slice(-2);
+  var ws=new Date(now);ws.setDate(now.getDate()-now.getDay());ws.setHours(0,0,0,0);
+  var W=incomeOf(allEvents.filter(function(e){return e.date&&new Date(e.date+'T12:00:00')>=ws;})),
+      M=incomeOf(allEvents.filter(function(e){return e.date&&e.date.substring(0,7)===mo;})),
+      Y=incomeOf(allEvents.filter(function(e){return e.date&&e.date.substring(0,4)===yr;}));
+  var t=yearTarget(yr),hd=G('inc-head');
+  function day(iso){return MON3[+iso.substring(5,7)-1]+' '+(+iso.substring(8,10));}
+  if(hd){
+    var nx=yearTarget(+yr+1);
+    if(t)hd.innerHTML=yr+' target: <b>'+usd0(t.target)+'</b>, 18% of the '+usd0(t.start_value)+' the year started with ('+day(t.start_date)+' close). '+
+      (t.exact===false?'<span class="red">That is not the last trading day’s close. Check the account log.</span>':'');
+    else if(nx)hd.innerHTML='The 18% target starts January 1, from the account at the December 31 close. '+
+      (nx.final?'It is set: ':'At the last close, '+usd0(nx.start_value)+', it would be ')+'<b>'+usd0(nx.target)+'</b> for '+(+yr+1)+': '+usd0(nx.per_month)+' a month, '+usd0(nx.per_week)+' a week.';
+    else hd.textContent=(+yr>=2027)?'The target has not loaded. If this line stays, the account feed is missing.':'';
+  }
+  var line='font-size:12px;color:var(--txt2);line-height:1.45;margin-top:2px';
+  function row(lbl,r,need,isYear){
+    var h='<div style="padding:9px 0;border-top:1px solid var(--border)">'+
+      '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">'+
+        '<span style="font-weight:700;font-size:14px">'+lbl+'</span><span style="font-weight:800;font-size:19px" class="'+(r.total<0?'red':(r.total>0?'green':''))+'">'+sgn0(r.total)+'</span></div>';
+    if(need)h+='<div style="'+line+'">'+needLine(r.total,need)+'</div>';
+    if(isYear&&need){
+      var j1=new Date(+yr,0,1),dn=Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-j1)/864e5+0.5)+1,
+          dy=Math.round((new Date(+yr+1,0,1)-j1)/864e5),by=need*dn/dy,g=r.total-by,pc=Math.max(0,Math.min(100,r.total/need*100)),bp=by/need*100;
+      h+='<div style="position:relative;height:6px;background:var(--bg3);border-radius:3px;margin:6px 0 4px"><div style="height:6px;border-radius:3px;width:'+pc+'%;background:'+(g>=0?'var(--green)':'var(--red)')+'"></div>'+
+         '<div style="position:absolute;top:-3px;left:calc('+bp+'% - 1px);width:2px;height:12px;background:var(--txt)"></div></div>'+
+         '<div style="'+line+'">by today '+usd0(by)+' · '+(g>=0?'<span class="green">'+usd0(g)+' ahead</span>':'<span class="red">'+usd0(g)+' behind</span>')+'</div>';
+    }
+    h+='<div style="'+line+'">covered calls <b class="'+(r.calls<0?'red':'')+'">'+sgn0(r.calls)+'</b> · ideas <b class="'+(r.ideas<0?'red':'')+'">'+sgn0(r.ideas)+'</b></div>';
+    return h+incomeNotes(r,isYear)+'</div>';
+  }
+  // the count starts January 1: a week that began in December carries no need
+  el.innerHTML=row('This week',W,t&&ws.getFullYear()===now.getFullYear()&&t.per_week)+row('This month · '+MON3[now.getMonth()],M,t&&t.per_month)+row('This year · '+yr,Y,t&&t.target,true);
+}
+
 function renderHome(){
   try{
   try{renderDeposits();}catch(e){}
   var now=new Date();
-  var weekStart=new Date(now);weekStart.setDate(now.getDate()-now.getDay());weekStart.setHours(0,0,0,0);
-  var thisMonth=now.getFullYear()+'-'+('0'+(now.getMonth()+1)).slice(-2);
 
   // Single source of truth for all settled P&L
   var allEvents=calcAllSettledEvents();
   var totalClosedPnL=allEvents.reduce(function(a,e){return a+(e.pnl||0);},0);
-  var weekPnL=allEvents.filter(function(e){
-    if(!e.date)return false;
-    return new Date(e.date+'T12:00:00')>=weekStart;
-  }).reduce(function(a,e){return a+(e.pnl||0);},0);
-  var monthPnL=allEvents.filter(function(e){
-    return e.date&&e.date.substring(0,7)===thisMonth;
-  }).reduce(function(a,e){return a+(e.pnl||0);},0);
 
-  var totalComm=0,totalClosedPrem=0;
+  var totalComm=0;
   positions.forEach(function(pos){
     if(pos.type==='cc'){
-      var s=ccStats(pos);totalComm+=s.totalComm;totalClosedPrem+=s.closedOptionsNet||0;
+      var s=ccStats(pos);totalComm+=s.totalComm;
     } else {
       var s2=chainStats(pos);totalComm+=s2.totalComm;
     }
@@ -2119,26 +2231,31 @@ function renderHome(){
   // closed campaigns + settled CC/defense calls + share sales. Mid-flight cash
   // management on open chains (roll/adj/leg-close) is not an outcome — excluded.
   // (OPEN_MGMT is defined once, above renderHome — the month table counts the same way.)
-  var wins=0,losses=0,grossWin=0,grossLoss=0;
-  allEvents.forEach(function(e){
-    if(OPEN_MGMT[e.type])return;
-    var p=e.pnl||0;
-    if(p>=0){wins++;grossWin+=p;}else{losses++;grossLoss+=-p;}
-  });
+  // 📅 THE YEAR LENS (⚖️ Jeremy 2026-08-11: 'every year it needs to … start a new one'): these three tiles count
+  // the CURRENT year; once the book holds an older year, all time rides the small line under each.
+  function tally(evs){
+    var a={w:0,l:0,gw:0,gl:0};
+    evs.forEach(function(e){if(OPEN_MGMT[e.type])return;var p=e.pnl||0;if(isWin(e)){a.w++;a.gw+=p;}else{a.l++;a.gl+=-p;}});
+    a.wr=(a.w+a.l)?Math.round(a.w/(a.w+a.l)*100)+'% ('+a.w+'W/'+a.l+'L)':'—';
+    a.pf=a.gl>0?(a.gw/a.gl).toFixed(2)+'×':(a.gw>0?'∞':'—');
+    a.rr=(a.w&&a.l)?((a.gw/a.w)/(a.gl/a.l)).toFixed(2)+' : 1':'—';
+    return a;
+  }
+  var thisYr=String(now.getFullYear()),olderYr=allEvents.some(function(e){return e.date&&e.date.substring(0,4)<thisYr;});
+  var A=tally(allEvents),Yr=olderYr?tally(allEvents.filter(function(e){return e.date&&e.date.substring(0,4)===thisYr;})):A;
+  var wins=Yr.w,losses=Yr.l,grossWin=Yr.gw,grossLoss=Yr.gl;
+  function allT(v){return olderYr?thisYr+' · all time '+v+' · ':'';}
   var hasAnySettled=allEvents.length>0;
-  var tot=wins+losses;
   G('hd-total').innerHTML=hasAnySettled?fp(totalClosedPnL):'<span class="mu">—</span>';
-  G('hd-week').innerHTML=weekPnL!==0?fp(weekPnL):'<span class="mu">—</span>';
-  G('hd-month').innerHTML=monthPnL!==0?fp(monthPnL):'<span class="mu">—</span>';
-  var hmL=G('hd-month-lbl');if(hmL)hmL.textContent='Closed P&L · '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][now.getMonth()];
+  try{renderIncome(allEvents,now);}catch(e){var ice=G('inc-rows');if(ice)ice.innerHTML='<div class="empty">Income card error: '+e.message+'</div>';}
   // 💼 goals rung 1 — the trailing 4 weeks of realized cash, per week, vs $130 (moved off the Desk 10-06)
   var since28=new Date(now);since28.setDate(now.getDate()-28);var s28=since28.toISOString().slice(0,10);
   var pace=allEvents.filter(function(e){return e.date&&e.date>s28;}).reduce(function(a,e){return a+(e.pnl||0);},0)/4;
   var hp=G('hd-pace');if(hp)hp.innerHTML=fp(pace)+'<span class="mu" style="font-size:12px">/wk</span>';
   var hps=G('hd-pace-sub');if(hps)hps.textContent='vs $'+BREAKEVEN_PER_WK+'/wk break-even '+(pace>=BREAKEVEN_PER_WK?'✅':'❌');
   try{var ot=oneTruth();var ht=G('hd-truth');if(ht){ht.textContent=ot.line;ht.style.color=ot.ok?'':'var(--red,#ef5350)';}}catch(e){}
-  G('hd-wr').textContent=tot>0?Math.round(wins/tot*100)+'% ('+wins+'W/'+losses+'L)':'—';
-  G('hd-prem').innerHTML=totalClosedPrem!==0?fp(totalClosedPrem):'<span class="mu">—</span>';
+  G('hd-wr').textContent=Yr.wr;
+  var wrs=G('hd-wr-sub');if(wrs)wrs.textContent=allT(A.wr)+'Every settled outcome — campaigns + calls';
   G('hd-comm').innerHTML=totalComm>0?'<span class="red">'+fmt(-totalComm)+'</span>':'<span class="mu">—</span>';
   // Profit factor + realized R:R — same settled-outcome set as the win rate.
   // Quality bars (Jeremy 2026-08-11 night): PF goal 2.0 / floor 1.3 (the house
@@ -2148,10 +2265,10 @@ function renderHome(){
   var t20=[];
   for(var ei=0;ei<allEvents.length&&t20.length<20;ei++){
     if(OPEN_MGMT[allEvents[ei].type])continue;
-    t20.push(allEvents[ei].pnl||0);
+    t20.push(allEvents[ei]);
   }
   var tW=0,tL=0,tGW=0,tGL=0;
-  t20.forEach(function(p){if(p>=0){tW++;tGW+=p;}else{tL++;tGL+=-p;}});
+  t20.forEach(function(e){var p=e.pnl||0;if(isWin(e)){tW++;tGW+=p;}else{tL++;tGL+=-p;}});
   if(grossLoss>0){
     var pf=grossWin/grossLoss;
     G('hd-pf').innerHTML='<span class="'+(pf>=2?'green':(pf>=1.3?'':'red'))+'">'+pf.toFixed(2)+'&times;</span>';
@@ -2159,14 +2276,15 @@ function renderHome(){
     G('hd-pf').innerHTML=grossWin>0?'<span class="green">&infin;</span>':'<span class="mu">—</span>';
   }
   var pfSub=G('hd-pf-sub');
-  if(pfSub)pfSub.textContent='Goal 2.0 · floor 1.3 · trailing-20: '+(tGL>0?(tGW/tGL).toFixed(2)+'×':(tGW>0?'∞':'—'));
+  if(pfSub)pfSub.textContent=allT(A.pf)+'Goal 2.0 · floor 1.3 · trailing-20: '+(tGL>0?(tGW/tGL).toFixed(2)+'×':(tGW>0?'∞':'—'));
   if(wins>0&&losses>0){
     var avgW=grossWin/wins,avgL=grossLoss/losses,ratio=avgW/avgL;
     G('hd-rr').innerHTML='<span class="'+(ratio>=1?'green':(ratio<0.8?'red':''))+'">'+ratio.toFixed(2)+' : 1</span>';
     var t20ratio=(tW>0&&tL>0)?((tGW/tW)/(tGL/tL)).toFixed(2)+':1':'—';
-    G('hd-rr-sub').textContent='Goal ≥1.0:1 · trailing-20: '+t20ratio+' · avg win $'+Math.round(avgW)+' vs loss $'+Math.round(avgL);
+    G('hd-rr-sub').textContent=allT(A.rr)+'Goal ≥1.0:1 · trailing-20: '+t20ratio+' · avg win $'+Math.round(avgW)+' vs loss $'+Math.round(avgL);
   } else {
     G('hd-rr').innerHTML='<span class="mu">—</span>';
+    G('hd-rr-sub').textContent=allT(A.rr)+'Goal ≥1.0:1';
   }
 
   var open=[];
@@ -2855,8 +2973,8 @@ function renderHistory(){
         return true;
       });
       var tot=filt.reduce(function(a,e){return a+(e.pnl||0);},0);
-      var ws=filt.filter(function(e){return(e.pnl||0)>=0;}).length;
-      var ls=filt.filter(function(e){return(e.pnl||0)<0;}).length;
+      var ws=filt.filter(isWin).length;
+      var ls=filt.length-ws;
       var se=G('hist-summary');
       if(se&&filt.length){
         se.innerHTML='<div class="mg g3" style="margin-bottom:0">'+
@@ -2885,9 +3003,9 @@ function renderHistory(){
             '<span style="font-weight:700;font-size:15px" class="'+(pos?'green':'red')+'">'+fmt(ev.pnl||0)+'</span>'+
           '</div>'+
           '<div style="display:flex;justify-content:space-between;align-items:center">'+
-            '<span style="font-size:11px;color:var(--txt2)">'+(ev.date||'')+(ev.detail?' · '+ev.detail:'')+'</span>'+
+            '<span style="font-size:11px;color:var(--txt2)">'+(ev.date||'')+(ev.detail?' · '+ev.detail:'')+(ev.prior?' · whole trade '+fmt(ev.whole)+', '+fmt(ev.prior)+' of it counted before '+ev.date.substring(0,4):'')+'</span>'+
             '<div style="display:flex;gap:5px;align-items:center">'+
-              '<span class="pill '+(pos?'p-win':'p-loss')+'">'+( pos?'Win':'Loss')+'</span>'+
+              '<span class="pill '+(isWin(ev)?'p-win':'p-loss')+'">'+(isWin(ev)?'Win':'Loss')+'</span>'+
               '<button class="btn btn-r btn-sm" style="font-size:10px;padding:2px 7px" onclick="event.stopPropagation();deleteHistEvent(\''+evKeyStr+'\')">&times;</button>'+
             '</div>'+
           '</div>';
@@ -4293,7 +4411,7 @@ function monthTable(events,deps,monthEnds,year){
     var r=row(e.date.substring(0,7)),p=e.pnl||0;
     r.income+=p;
     if(OPEN_MGMT[e.type])return;
-    r.n++;r.sum+=p;if(p>=0)r.w++;
+    r.n++;r.sum+=p;if(isWin(e))r.w++;
   });
   (deps||[]).forEach(function(d){
     if(!d||String(d.date||'').slice(0,4)!==yr||!isFinite(+d.amount))return;
@@ -4316,12 +4434,21 @@ function monthTable(events,deps,monthEnds,year){
   rows.forEach(function(r){tot.income+=r.income;tot.n+=r.n;tot.w+=r.w;tot.sum+=r.sum;tot.dep+=r.dep;tot.wd+=r.wd;});
   return {year:yr,rows:rows,total:tot,base:(me&&me.base)||null};
 }
+/* 📅 LOOK BACK AT A YEAR (Wed 12-23): the table and the year tile follow the year picked here; every load starts
+   on the current one. The account values of an older year arrive in cashData.month_ends_by_year. */
+var scYear=null;
+function setSCYear(y){scYear=(String(y)===String(new Date().getFullYear()))?null:String(y);renderScorecard();}
 function renderMonthTable(){
   var el=G('sc-months');if(!el)return;
-  var yr=String(new Date().getFullYear());
+  var nowYr=String(new Date().getFullYear()),yr=scYear||nowYr;
   var evs=calcAllSettledEvents();
+  var years={};years[nowYr]=1;evs.forEach(function(e){if(e.date)years[e.date.substring(0,4)]=1;});
+  var yb=G('sc-years'),yk=Object.keys(years).sort().reverse();
+  if(yb)yb.innerHTML=yk.length<2?'':yk.map(function(y){return '<button class="btn btn-sm'+(y===yr?' btn-p':'')+'" onclick="setSCYear(\''+y+'\')">'+y+'</button>';}).join('');
+  var ends=(cashLatest&&cashLatest.month_ends_by_year&&cashLatest.month_ends_by_year[yr])||(cashLatest&&cashLatest.month_ends);
+  var tg=yearTarget(yr);
   var yearPnL=evs.filter(function(e){return e.date&&e.date.substring(0,4)===yr;}).reduce(function(a,e){return a+(e.pnl||0);},0);
-  var t=monthTable(evs,deposits,cashLatest&&cashLatest.month_ends,yr);
+  var t=monthTable(evs,deposits,ends,yr);
   var ttl=G('sc-months-title');if(ttl)ttl.textContent='📅 Month by month · '+yr;
   if(!t.rows.length){el.innerHTML='<div class="empty">No settled results this year yet</div>';return;}
   var MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -4339,6 +4466,12 @@ function renderMonthTable(){
   var best=null;
   t.rows.forEach(function(r){if(r.income>0&&(best===null||r.income>best.income))best=r;});
   var line='display:flex;gap:12px;font-size:12px;color:var(--txt2);flex-wrap:wrap';
+  function sides(inWindow){
+    var r=incomeOf(evs.filter(inWindow));
+    if(!r.total&&!r.calls&&!r.ideas)return '';
+    return '<div style="'+line+'"><span>covered calls <b class="'+(r.calls<0?'red':'')+'">'+sgn0(r.calls)+'</b></span>'+
+      '<span>ideas <b class="'+(r.ideas<0?'red':'')+'">'+sgn0(r.ideas)+'</b></span></div>'+incomeNotes(r,false);
+  }
   var html=t.rows.slice().reverse().map(function(r){
     var acct=r.value===null?'<span>account —</span>':
       '<span>account '+usd(r.value)+'</span>'+
@@ -4348,7 +4481,9 @@ function renderMonthTable(){
         '<span style="font-weight:700;font-size:14px">'+MN[+r.m.substring(5,7)-1]+(best===r?' 🏆':'')+'</span>'+
         '<span style="font-weight:700">'+fp(r.income)+'</span>'+
       '</div>'+
-      '<div style="'+line+';margin-bottom:2px">'+trades(r)+'</div>'+
+      (tg?'<div style="'+line+'"><span>'+needLine(r.income,tg.per_month)+'</span></div>':'')+
+      sides(function(e){return e.date&&e.date.substring(0,7)===r.m;})+
+      '<div style="'+line+';margin:2px 0">'+trades(r)+'</div>'+
       '<div style="'+line+'">'+acct+flows(r)+'</div>'+
     '</div>';
   }).join('');
@@ -4358,6 +4493,8 @@ function renderMonthTable(){
       '<span style="font-weight:800;font-size:14px">'+yr+' total</span>'+
       '<span style="font-weight:800">'+fp(t.total.income)+'</span>'+
     '</div>'+
+    (tg?'<div style="'+line+'"><span>'+needLine(t.total.income,tg.target)+'</span></div>':'')+
+    sides(function(e){return e.date&&e.date.substring(0,4)===yr;})+
     '<div style="'+line+';margin-bottom:2px">'+trades(t.total)+'</div>'+
     '<div style="'+line+'">'+(flows(t.total)||'<span>no deposits on record</span>')+
       '<span'+(ok?'':' style="color:var(--red,#ef5350);font-weight:700"')+'>'+
@@ -4369,7 +4506,7 @@ function renderMonthTable(){
 function renderScorecard(){
   var now=new Date();
   var thisMonth=now.getFullYear()+'-'+('0'+(now.getMonth()+1)).slice(-2);
-  var thisYear=String(now.getFullYear());
+  var thisYear=scYear||String(now.getFullYear());   // 📅 the year picked on the month table
 
   var closed=positions.filter(function(p){
     return p.type==='cc'?ccStats(p).isClosed:chainStats(p).isClosed;
@@ -4380,7 +4517,7 @@ function renderScorecard(){
   var monthPnL=scEvs.filter(function(e){return e.date&&e.date.substring(0,7)===thisMonth;}).reduce(function(a,e){return a+(e.pnl||0);},0);
   var yearPnL=scEvs.filter(function(e){return e.date&&e.date.substring(0,4)===thisYear;}).reduce(function(a,e){return a+(e.pnl||0);},0);
   var monthNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  G('sc-month-lbl').textContent=monthNames[now.getMonth()]+' '+thisYear;
+  G('sc-month-lbl').textContent=monthNames[now.getMonth()]+' '+now.getFullYear();
   G('sc-year-lbl').textContent='Year '+thisYear;
   G('sc-month').innerHTML=closed.length?fp(monthPnL):'<span class="mu">—</span>';
   G('sc-year').innerHTML=closed.length?fp(yearPnL):'<span class="mu">—</span>';
